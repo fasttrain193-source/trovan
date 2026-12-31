@@ -1170,5 +1170,37 @@
     renderAll();
   })();
   </script>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id), gifts = () => state.samples || [];
+    const inventory = computeInventory;
+    computeInventory = () => inventory().map(r => {
+      const q = gifts().filter(g => g.barcode === r.barcode).reduce((a, g) => a + g.qty, 0);
+      return q ? { ...r, currentStock: r.currentStock - q, stockVal: (r.currentStock - q) * r.avgCost } : r;
+    });
+    $("panel-pos").insertAdjacentHTML("beforeend", `<div class="card no-print"><h2>عينات هدية للتجار</h2><div class="form-grid">
+      <label>التاريخ<input type="date" id="gDate"></label><label>اسم التاجر<input id="gName" list="merchants"></label>
+      <label>المنتج<select id="gProduct"></select></label><label>الكمية<input type="number" id="gQty" min="1" step="1" value="1"></label>
+      <button id="gAdd">تسجيل العينة</button></div><div class="table-wrap" id="gLog"></div></div>`);
+    $("gDate").value = new Date().toLocaleDateString("en-CA");
+    function draw() {
+      const s = $("gProduct"), v = s.value;
+      s.replaceChildren(...state.products.map(p => new Option(p.name, p.barcode))); if (findProduct(v)) s.value = v;
+      $("gLog").innerHTML = `<table><tr><th>التاريخ</th><th>التاجر</th><th>المنتج</th><th>الكمية</th><th>إلغاء</th></tr>${gifts().map(g => `<tr><td>${g.date}</td><td>${g.merchant}</td><td>${g.name}</td><td>${g.qty}</td><td><button class="danger" data-id="${g.id}">إلغاء</button></td></tr>`).join("")}</table>`;
+    }
+    $("gAdd").onclick = () => {
+      const p = findProduct($("gProduct").value), qty = Number($("gQty").value), merchant = $("gName").value.trim();
+      if (!p || !(qty > 0) || !merchant) return toast("اكتب اسم التاجر واختر المنتج والكمية");
+      const have = computeInventory().find(r => r.barcode === p.barcode).currentStock;
+      if (qty > have && !confirm("الكمية أكبر من رصيد المخزن (" + have + "). متابعة؟")) return;
+      (state.samples ||= []).unshift({ id: Date.now(), date: $("gDate").value, merchant, barcode: p.barcode, name: p.name, qty });
+      $("gName").value = ""; $("gQty").value = 1; saveState(); toast("تم تسجيل العينة وخصمها من المخزن");
+    };
+    $("gLog").onclick = e => { const id = Number(e.target.dataset.id);
+      if (id && confirm("إلغاء العينة وإرجاع الكمية للمخزن؟")) { state.samples = gifts().filter(g => g.id !== id); saveState(); } };
+    const render = renderAll; renderAll = () => { render(); draw(); };
+    renderAll();
+  })();
+  </script>
 </body>
 </html>
