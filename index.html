@@ -1202,5 +1202,34 @@
     renderAll();
   })();
   </script>
+  <script>
+  (() => {
+    const recalc = all => {
+      const cost = Object.fromEntries(computeInventory().map(r => [r.barcode, r.avgCost]));
+      let changed = false;
+      state.invoices.forEach(v => {
+        let hit = false;
+        v.items.forEach(i => { const c = cost[i.barcode] || 0; if (c > 0 && (all || !(i.costUnit > 0)) && c !== i.costUnit) { i.costUnit = c; hit = true; } });
+        if (hit) { v.cogs = v.items.reduce((a, i) => a + i.qty * (i.costUnit || 0), 0); v.profit = v.total - v.cogs; changed = true; }
+      });
+      return changed;
+    };
+    const save = saveState;
+    saveState = () => { recalc(false); save(); };
+    const checkout = checkoutSale;
+    checkoutSale = () => {
+      const cost = Object.fromEntries(computeInventory().map(r => [r.barcode, r.avgCost]));
+      const none = cart.filter(i => !(cost[i.barcode] > 0)).map(i => i.name);
+      if (none.length && !confirm("لا توجد تكلفة مسجلة لـ: " + none.join("، ") + "\nالربح هيظهر كأنه سعر البيع كله. متابعة؟")) return;
+      checkout();
+    };
+    document.getElementById("panel-reports").insertAdjacentHTML("afterbegin", '<button class="teal no-print" id="recalc">إعادة حساب تكلفة وربح كل الفواتير</button>');
+    document.getElementById("recalc").onclick = () => {
+      if (!confirm("كل الفواتير هتتحسب بالتكلفة الحالية. متابعة؟")) return;
+      toast(recalc(true) ? "تم تحديث الأرباح" : "لا يوجد تغيير"); saveState();
+    };
+    if (recalc(false)) saveState();
+  })();
+  </script>
 </body>
 </html>
