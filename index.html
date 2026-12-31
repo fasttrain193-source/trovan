@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة المبيعات والمخزون بالباركود - الإصدار 3 (Pro Local)</title>
+  <style>
+    :root {
+      --navy: #16324f;
+      --teal: #1f7a78;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --green-bg: #dcfce7;
+      --green-tx: #166534;
+      --red-bg: #fee2e2;
+      --red-tx: #991b1b;
+      --amber-bg: #fef3c7;
+      --amber-tx: #92400e;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: linear-gradient(135deg, var(--navy), var(--teal));
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 20px; }
+    header small { opacity: 0.92; font-size: 12.5px; display: block; margin-top: 4px; }
+    .hdr-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, select, input {
+      font-size: 14px;
+      padding: 8px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+    }
+    button {
+      cursor: pointer;
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      transition: transform 0.08s, opacity 0.15s;
+    }
+    button:hover { opacity: 0.92; }
+    button:active { transform: scale(0.99); }
+    button.teal { background: var(--teal); }
+    button.danger { background: #b91c1c; }
+    button.gray { background: #475569; }
+    button.outline {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.45);
+      color: #fff;
+    }
+    .container { max-width: 1280px; margin: 18px auto; padding: 0 16px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab {
+      background: #fff;
+      color: var(--navy);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+    .tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 14px;
+      border-right: 5px solid var(--teal);
+      box-shadow: 0 1px 3px rgba(15,23,42,0.06);
+    }
+    .kpi.navy { border-right-color: var(--navy); }
+    .kpi.green { border-right-color: #15803d; }
+    .kpi.red { border-right-color: #b91c1c; }
+    .kpi.amber { border-right-color: #b45309; }
+    .kpi .lbl { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .kpi .val { font-size: 19px; font-weight: 800; margin-top: 6px; color: var(--navy); }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(15,23,42,0.06);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--navy); }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    .form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+    .row-flex { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: 12px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 10px; border: 1px solid var(--border); text-align: center; }
+    th { background: var(--navy); color: #fff; font-weight: 700; }
+    td.name { text-align: right; font-weight: 600; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .badge.cash { background: var(--green-bg); color: var(--green-tx); }
+    .badge.credit { background: var(--amber-bg); color: var(--amber-tx); }
+    .badge.low { background: var(--red-bg); color: var(--red-tx); }
+    .badge.ok { background: var(--green-bg); color: var(--green-tx); }
+    .toast {
+      position: fixed; bottom: 18px; left: 18px;
+      background: var(--navy); color: #fff;
+      padding: 10px 16px; border-radius: 8px;
+      font-size: 13px; display: none; z-index: 999;
+      box-shadow: 0 6px 18px rgba(15,23,42,0.25);
+    }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .backup-pill { font-size: 12px; background: rgba(255,255,255,0.18); padding: 6px 10px; border-radius: 6px; }
+    @media print {
+      header, .tabs, .no-print { display: none !important; }
+      .panel.active { display: block !important; }
+      body { background: #fff; }
+    }
+  </style>
+  <meta name="theme-color" content="#16324f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Trovan POS" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: "IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif; }
+    :root { --bg:#eef3f3; --border:#d5dfe2; }
+    header { background:var(--navy); padding:12px 20px; }
+    button,input,select { min-height:42px; }
+    :focus-visible { outline:3px solid #e8a317; outline-offset:2px; }
+    .tabs { position:sticky; top:0; z-index:20; background:var(--bg); padding:8px 0; }
+    .tab.active { background:var(--teal); border-color:var(--teal); }
+    .card { border:1px solid var(--border); box-shadow:none; }
+    .kpi { border:1px solid var(--border); box-shadow:none; border-right-width:4px; }
+    th { background:#e2ecee; color:var(--navy); }
+    th,td { border-width:0 0 1px; }
+    #posBarcode { border:2px solid var(--teal); font-size:18px; }
+    #cartTotalText { background:var(--navy); color:#fff !important; font-size:24px !important; padding:10px 18px; border-radius:8px; font-variant-numeric:tabular-nums; }
+    .qty { min-height:32px; min-width:32px; padding:0; margin:0 6px; }
+    .menu { position:relative; }
+    .menu summary { cursor:pointer; padding:8px 14px; border:1px solid #ffffff70; border-radius:7px; }
+    .menu > div { position:absolute; left:0; top:110%; z-index:50; background:var(--navy); padding:10px; border-radius:8px; display:grid; gap:6px; width:220px; }
+    @media (max-width:700px) {
+      header small { display:none; }
+      body { padding-bottom:76px; }
+      .tabs { position:fixed; top:auto; bottom:0; left:0; right:0; margin:0; padding:8px; flex-wrap:nowrap; overflow-x:auto; background:#fff; border-top:1px solid var(--border); }
+      .tab { white-space:nowrap; font-size:13px; }
+      .kpis { display:flex; overflow-x:auto; }
+      .kpi { min-width:160px; }
+      input,select { font-size:16px; max-width:100%; }
+      .toast { bottom:84px; }
+    }
+  </style>
+  <link rel="apple-touch-icon" href="./icon-180.png">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>نظام إدارة المبيعات والمخزون بالباركود (v3)</h1>
+      <small>سلة فواتير متعددة الأصناف • حساب تكلفة البضاعة المباعة • مصروفات وذمم • حفظ تلقائي أوفلاين</small>
+    </div>
+    <div class="hdr-actions no-print">
+      <span class="backup-pill" id="backupStatus">نسخة احتياطية: لم تُحفظ بعد</span>
+      <button class="outline" id="installPwaBtn" style="display:none" onclick="installPWA()">تثبيت التطبيق</button>
+      <details class="menu"><summary>البيانات والنسخ</summary><div>
+        <button class="outline" onclick="exportJSON()">حفظ نسخة احتياطية</button>
+        <label class="outline" style="padding:8px;border:1px solid #ffffff70;border-radius:7px;cursor:pointer;text-align:center">استعادة من ملف<input type="file" accept=".json" hidden onchange="importJSON(event)"></label>
+        <select id="snapList" onchange="restoreSnap(this.value)"></select>
+        <button class="outline" onclick="exportCSV()">تصدير المبيعات CSV</button>
+        <button class="outline" onclick="window.print()">طباعة الصفحة الحالية</button>
+      </div></details>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="tabs no-print">
+      <button class="tab active" data-tab="pos" onclick="switchTab('pos')">نقطة البيع (فاتورة متعددة)</button>
+      <button class="tab" data-tab="purchases" onclick="switchTab('purchases')">المشتريات</button>
+      <button class="tab" data-tab="cashflow" onclick="switchTab('cashflow')">المصروفات والتحصيل والسداد</button>
+      <button class="tab" data-tab="inventory" onclick="switchTab('inventory')">المخزن والباركود</button>
+      <button class="tab" data-tab="reports" onclick="switchTab('reports')">التقارير والأرباح</button>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="lbl">إجمالي المبيعات</div><div class="val" id="kpiSales">0.00 ج.م</div></div>
+      <div class="kpi amber"><div class="lbl">متبقي عند العملاء (آجل)</div><div class="val" id="kpiReceivables">0.00 ج.م</div></div>
+      <div class="kpi red"><div class="lbl">متبقي للموردين (عليك)</div><div class="val" id="kpiPayables">0.00 ج.م</div></div>
+      <div class="kpi navy"><div class="lbl">قيمة المخزون (تكلفة)</div><div class="val" id="kpiStockVal">0.00 ج.م</div></div>
+      <div class="kpi green"><div class="lbl">صافي الربح المحاسبي</div><div class="val" id="kpiNetProfit">0.00 ج.م</div></div>
+    </div>
+
+    <!-- POS PANEL -->
+    <section id="panel-pos" class="panel active">
+      <div class="card no-print">
+        <h2>إنشاء فاتورة بيع (يمكن إضافة أكثر من صنف بالباركود)</h2>
+        <div class="form-grid">
+          <label>التاريخ<input type="date" id="posDate" required /></label>
+          <label>الباركود (Enter للإضافة)<input type="text" id="posBarcode" placeholder="امسح أو اكتب الباركود" oninput="syncByBarcode('pos')" onkeydown="handleBarcodeEnter(event)" /></label>
+          <label>المنتج<select id="posProduct" onchange="syncBySelect('pos')"></select></label>
+          <label>الكمية<input type="number" id="posQty" min="1" value="1" /></label>
+          <label>سعر البيع (ج.م)<input type="number" id="posPrice" min="0" step="0.01" value="0" /></label>
+          <button type="button" class="teal" onclick="addToCart()">+ إضافة للسلة</button>
+        </div>
+
+        <div class="table-wrap" style="margin-top:14px;">
+          <table>
+            <thead>
+              <tr><th>الباركود</th><th>المنتج</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th><th class="no-print">إزالة</th></tr>
+            </thead>
+            <tbody id="cartBody"></tbody>
+          </table>
+        </div>
+
+        <div class="row-flex">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <label style="font-size:13px;font-weight:700;">نوع البيع:
+              <select id="posType"><option value="كاش">كاش</option><option value="آجل">آجل</option></select>
+            </label>
+            <input type="text" id="posCustomer" placeholder="اسم العميل (مطلوب للآجل / اختياري للكاش)" style="min-width:240px;" />
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <strong id="cartTotalText" style="font-size:16px;color:var(--navy);">إجمالي السلة: 0.00 ج.م</strong>
+            <button type="button" class="gray" onclick="clearCart()">تفريغ السلة</button>
+            <button type="button" onclick="checkoutSale()">اعتماد وترحيل الفاتورة</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-flex" style="margin-top:0;margin-bottom:10px;">
+          <h2 style="margin:0;">سجل الفواتير المرحّلة</h2>
+          <input type="text" id="salesSearch" placeholder="بحث برقم الفاتورة أو العميل أو المنتج..." oninput="renderAll()" style="min-width:260px;" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>النوع</th><th>الأصناف</th><th>الإجمالي</th><th>التكلفة</th><th>الربح</th><th class="no-print">إجراء</th></tr>
+            </thead>
+            <tbody id="invoicesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PURCHASES PANEL -->
+    <section id="panel-purchases" class="panel">
+      <div class="card no-print">
+        <h2>تسجيل فاتورة شراء</h2>
+        <form class="form-grid" onsubmit="addPurchase(event)">
+          <label>التاريخ<input type="date" id="purDate" required /></label>
+          <label>الباركود<input type="text" id="purBarcode" oninput="syncByBarcode('pur')" /></label>
+          <label>المنتج<select id="purProduct" onchange="syncBySelect('pur')" required></select></label>
+          <label>الكمية<input type="number" id="purQty" min="1" value="10" required /></label>
+          <label>تكلفة الوحدة (ج.م)<input type="number" id="purCost" min="0" step="0.01" required /></label>
+          <label>طريقة الشراء<select id="purType"><option value="كاش">كاش</option><option value="آجل">آجل</option></select></label>
+          <label>اسم المورد<input type="text" id="purSupplier" placeholder="مثال: مورد العبوات" /></label>
+          <button type="submit">إضافة مشتريات</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>سجل المشتريات</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>التاريخ</th><th>المورد</th><th>النوع</th><th>الباركود</th><th>المنتج</th><th>الكمية</th><th>التكلفة</th><th>الإجمالي</th><th class="no-print">حذف</th></tr>
+            </thead>
+            <tbody id="purchasesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CASHFLOW PANEL -->
+    <section id="panel-cashflow" class="panel">
+      <div class="card no-print">
+        <h2>تسجيل مصروف تشغيلي / تحصيل من عميل / سداد لمورد</h2>
+        <form class="form-grid" onsubmit="addCashflow(event)">
+          <label>التاريخ<input type="date" id="cfDate" required /></label>
+          <label>النوع
+            <select id="cfType">
+              <option value="مصروف تشغيلي">مصروف تشغيلي</option>
+              <option value="تحصيل من عميل">تحصيل من عميل</option>
+              <option value="سداد لمورد">سداد لمورد</option>
+            </select>
+          </label>
+          <label>الطرف / البند<input type="text" id="cfParty" required placeholder="مثال: شحن / صيدلية الشفاء / مورد" /></label>
+          <label>المبلغ (ج.م)<input type="number" id="cfAmount" min="0.01" step="0.01" required /></label>
+          <label>ملاحظات<input type="text" id="cfNote" placeholder="اختياري" /></label>
+          <button type="submit" class="teal">تسجيل الحركة</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>سجل المصروفات والتحصيل والسداد</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>التاريخ</th><th>النوع</th><th>الطرف / البند</th><th>المبلغ</th><th>ملاحظات</th><th class="no-print">حذف</th></tr>
+            </thead>
+            <tbody id="cashflowBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- INVENTORY PANEL -->
+    <section id="panel-inventory" class="panel">
+      <div class="card no-print">
+        <h2>إضافة منتج جديد أو تحديث بياناته</h2>
+        <form class="form-grid" onsubmit="addOrUpdateProduct(event)">
+          <label>الباركود<input type="text" id="newBarcode" required /></label>
+          <label>اسم المنتج<input type="text" id="newName" required /></label>
+          <label>رصيد افتتاحي<input type="number" id="newOpening" min="0" value="0" /></label>
+          <label>تكلفة الرصيد الافتتاحي (للوحدة)<input type="number" id="newOpenCost" min="0" step="0.01" /></label>
+          <label>حد الطلب<input type="number" id="newReorder" min="0" value="5" /></label>
+          <label>سعر البيع الافتراضي<input type="number" id="newPrice" min="0" step="0.01" value="0" /></label>
+          <button type="submit" class="teal">حفظ المنتج</button>
+        </form>
+      </div>
+      <div class="card">
+        <div class="row-flex" style="margin-top:0;margin-bottom:10px;">
+          <h2 style="margin:0;">جرد المخزن (مشتق تلقائيًا من السجلات)</h2>
+          <label style="font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;">
+            <input type="checkbox" id="onlyLowStock" onchange="renderAll()" /> عرض النواقص فقط
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>الباركود</th><th>المنتج</th><th>الافتتاحي</th><th>الوارد</th><th>المباع</th><th>الرصيد</th><th>حد الطلب</th><th>متوسط التكلفة</th><th>سعر البيع</th><th>قيمة المخزون</th><th>الحالة</th></tr>
+            </thead>
+            <tbody id="inventoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- REPORTS PANEL -->
+    <section id="panel-reports" class="panel">
+      <div class="card">
+        <h2>القائمة المالية المختصرة</h2>
+        <div class="table-wrap">
+          <table>
+            <tbody id="reportsBody"></tbody>
+          </table>
+        </div>
+        <div class="no-print" style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="danger" onclick="resetAll()">إعادة ضبط شاملة (مسح الحركات)</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "trovan_local_pos_v3";
+    const DEFAULT_PRODUCTS = [{"barcode": "2000010000104", "name": "Bebo سائل أطباق بالليمون والجلسرين", "openingStock": 0, "reorderLevel": 5, "defaultPrice": 0}, {"barcode": "2000001000014", "name": "Trovan جل مطهر ومعقم لليدين 80 مل", "openingStock": 0, "reorderLevel": 10, "defaultPrice": 0}, {"barcode": "21000010", "name": "Trovan هاند ووش أزرق 80 مل", "openingStock": 0, "reorderLevel": 10, "defaultPrice": 0}, {"barcode": "21000027", "name": "Trovan هاند ووش أحمر 80 مل", "openingStock": 0, "reorderLevel": 10, "defaultPrice": 0}, {"barcode": "21000034", "name": "Trovan هاند ووش بني 80 مل", "openingStock": 0, "reorderLevel": 10, "defaultPrice": 0}, {"barcode": "21000041", "name": "Trovan هاند ووش بنفسجي 80 مل", "openingStock": 0, "reorderLevel": 10, "defaultPrice": 0}, {"barcode": "2000020000101", "name": "Trovan كحول إيثيلي 70% 70 مل", "openingStock": 0, "reorderLevel": 15, "defaultPrice": 0}, {"barcode": "22000019", "name": "Trovan بادي سبلاش نسائي KENZY", "openingStock": 0, "reorderLevel": 8, "defaultPrice": 0}, {"barcode": "22000026", "name": "Trovan بادي سبلاش نسائي JUDY", "openingStock": 0, "reorderLevel": 8, "defaultPrice": 0}, {"barcode": "22000033", "name": "Trovan بادي سبلاش نسائي JANA", "openingStock": 0, "reorderLevel": 8, "defaultPrice": 0}, {"barcode": "22000040", "name": "Trovan بادي سبلاش نسائي LOLITA", "openingStock": 0, "reorderLevel": 8, "defaultPrice": 0}, {"barcode": "22000057", "name": "Trovan بادي سبلاش رجالي RELAX", "openingStock": 0, "reorderLevel": 8, "defaultPrice": 0}, {"barcode": "22000064", "name": "Trovan بادي سبلاش رجالي JOE", "openingStock": 0, "reorderLevel": 8, "defaultPrice": 0}, {"barcode": "22000071", "name": "Trovan بادي سبلاش رجالي SILENT", "openingStock": 0, "reorderLevel": 8, "defaultPrice": 0}, {"barcode": "22000088", "name": "Trovan بادي سبلاش رجالي BEAT", "openingStock": 0, "reorderLevel": 8, "defaultPrice": 0}];
+
+    function clean(v, k) {
+      if (typeof v === "string") { v = v.replace(/</g,"‹").replace(/>/g,"›").replace(/["`]/g,"″").replace(/'/g,"’"); return k === "id" ? Number(v) || 0 : v; }
+      if (Array.isArray(v)) return v.map(x => clean(x));
+      if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([a,b]) => [a, clean(b,a)]));
+      return v;
+    }
+    let state = loadState();
+    let cart = [];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return clean(JSON.parse(raw));
+      } catch (e) { try { localStorage.setItem(STORAGE_KEY + "_corrupt", localStorage.getItem(STORAGE_KEY)); } catch (_) {} }
+      return {
+        products: JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),
+        invoices: [],
+        purchases: [],
+        cashflow: [],
+        lastBackup: null
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.style.display = "none", 2600);
+    }
+
+    function fmt(n) {
+      return Number(n || 0).toLocaleString("ar-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ج.م";
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + name));
+    }
+
+    function findProduct(bc) {
+      return state.products.find(p => String(p.barcode).trim() === String(bc).trim());
+    }
+
+    function computeInventory() {
+      const soldByBarcode = {};
+      state.invoices.forEach(inv => {
+        (inv.items || []).forEach(it => {
+          soldByBarcode[it.barcode] = (soldByBarcode[it.barcode] || 0) + Number(it.qty || 0);
+        });
+      });
+      const purQtyByBarcode = {};
+      const purValByBarcode = {};
+      state.purchases.forEach(p => {
+        purQtyByBarcode[p.barcode] = (purQtyByBarcode[p.barcode] || 0) + Number(p.qty || 0);
+        purValByBarcode[p.barcode] = (purValByBarcode[p.barcode] || 0) + Number(p.total || 0);
+      });
+
+      return state.products.map(p => {
+        const opening = Number(p.openingStock || 0);
+        const qtyIn = purQtyByBarcode[p.barcode] || 0;
+        const qtyOut = soldByBarcode[p.barcode] || 0;
+        const currentStock = opening + qtyIn - qtyOut;
+        const avgCost = qtyIn > 0 ? (purValByBarcode[p.barcode] / qtyIn) : 0;
+        const reorder = Number(p.reorderLevel || 0);
+        const defaultPrice = Number(p.defaultPrice || 0);
+        return {
+          barcode: p.barcode,
+          name: p.name,
+          opening,
+          qtyIn,
+          qtyOut,
+          currentStock,
+          reorder,
+          avgCost,
+          defaultPrice,
+          stockVal: currentStock * avgCost,
+          isLow: currentStock <= reorder
+        };
+      });
+    }
+
+    function syncByBarcode(prefix) {
+      const bc = document.getElementById(prefix + "Barcode").value.trim();
+      const prod = findProduct(bc);
+      if (prod) {
+        document.getElementById(prefix + "Product").value = prod.barcode;
+        if (prefix === "pos") {
+          document.getElementById("posPrice").value = prod.defaultPrice;
+        }
+      }
+    }
+
+    function syncBySelect(prefix) {
+      const bc = document.getElementById(prefix + "Product").value;
+      document.getElementById(prefix + "Barcode").value = bc;
+      const prod = findProduct(bc);
+      if (prefix === "pos" && prod) {
+        document.getElementById("posPrice").value = prod.defaultPrice;
+      }
+    }
+
+    function handleBarcodeEnter(e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        syncByBarcode("pos");
+        addToCart();
+        document.getElementById("posBarcode").focus();
+        document.getElementById("posBarcode").select();
+      }
+    }
+
+    function addToCart() {
+      const bc = document.getElementById("posProduct").value;
+      const prod = findProduct(bc);
+      if (!prod) return toast("اختر منتجًا صحيحًا");
+      const qty = Number(document.getElementById("posQty").value || 0);
+      const price = Number(document.getElementById("posPrice").value || 0);
+      if (qty <= 0) return toast("الكمية يجب أن تكون أكبر من صفر");
+      if (price > 0) prod.defaultPrice = price;
+
+      const existing = cart.find(i => i.barcode === bc && i.price === price);
+      if (existing) existing.qty += qty;
+      else cart.push({ barcode: bc, name: prod.name, qty, price });
+      renderCart();
+      toast("تمت إضافة الصنف للسلة");
+    }
+
+    function removeCartItem(index) {
+      cart.splice(index, 1);
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      renderCart();
+    }
+
+    function renderCart() {
+      const body = document.getElementById("cartBody");
+      if (!cart.length) {
+        body.innerHTML = `<tr><td colspan="6">السلة فارغة — امسح باركود أو اختر منتجًا واضغط «إضافة للسلة»</td></tr>`;
+        document.getElementById("cartTotalText").textContent = "إجمالي السلة: 0.00 ج.م";
+        return;
+      }
+      let total = 0;
+      body.innerHTML = cart.map((it, idx) => {
+        const line = it.qty * it.price;
+        total += line;
+        return `<tr>
+          <td>${it.barcode}</td><td class="name">${it.name}</td><td>${it.qty}</td>
+          <td>${fmt(it.price)}</td><td>${fmt(line)}</td>
+          <td class="no-print"><button class="danger" onclick="removeCartItem(${idx})">حذف</button></td>
+        </tr>`;
+      }).join("");
+      document.getElementById("cartTotalText").textContent = "إجمالي السلة: " + fmt(total);
+    }
+
+    function checkoutSale() {
+      if (!cart.length) return toast("السلة فارغة");
+      const type = document.getElementById("posType").value;
+      const customer = document.getElementById("posCustomer").value.trim() || (type === "كاش" ? "عميل نقدي" : "عميل آجل");
+      const date = document.getElementById("posDate").value;
+      const invMap = Object.fromEntries(computeInventory().map(i => [i.barcode, i]));
+
+      let total = 0;
+      let cogs = 0;
+      const items = cart.map(it => {
+        const line = it.qty * it.price;
+        const avg = (invMap[it.barcode] && invMap[it.barcode].avgCost) || 0;
+        total += line;
+        cogs += it.qty * avg;
+        return { ...it, total: line, costUnit: avg };
+      });
+
+      const seq = (state.invoices.length ? Math.max(...state.invoices.map(x => x.seq || 0)) : 0) + 1;
+      state.invoices.unshift({
+        id: Date.now(),
+        seq,
+        invNo: "INV-" + String(seq).padStart(4, "0"),
+        date,
+        customer,
+        type,
+        items,
+        total,
+        cogs,
+        profit: total - cogs
+      });
+      cart = [];
+      document.getElementById("posCustomer").value = "";
+      renderCart();
+      saveState();
+      toast("تم ترحيل الفاتورة وخصم المخزون");
+    }
+
+    function deleteInvoice(id) {
+      const idx = state.invoices.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      state.invoices.splice(idx, 1);
+      saveState();
+      toast("تم حذف الفاتورة وإعادة حساب المخزون");
+    }
+
+    function addPurchase(e) {
+      e.preventDefault();
+      const barcode = document.getElementById("purProduct").value;
+      const prod = findProduct(barcode);
+      if (!prod) return toast("اختر منتجًا صحيحًا");
+      const qty = Number(document.getElementById("purQty").value);
+      const cost = Number(document.getElementById("purCost").value);
+      const type = document.getElementById("purType").value;
+      const supplier = document.getElementById("purSupplier").value.trim() || "مورد عام";
+      const date = document.getElementById("purDate").value;
+      state.purchases.unshift({ id: Date.now(), date, supplier, type, barcode, name: prod.name, qty, cost, total: qty * cost });
+      saveState();
+      toast("تم تسجيل فاتورة الشراء");
+    }
+
+    function deletePurchase(id) {
+      const idx = state.purchases.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      state.purchases.splice(idx, 1);
+      saveState();
+      toast("تم حذف فاتورة الشراء وإعادة حساب التكلفة");
+    }
+
+    function addCashflow(e) {
+      e.preventDefault();
+      const date = document.getElementById("cfDate").value;
+      const type = document.getElementById("cfType").value;
+      const party = document.getElementById("cfParty").value.trim();
+      const amount = Number(document.getElementById("cfAmount").value);
+      const note = document.getElementById("cfNote").value.trim();
+      state.cashflow.unshift({ id: Date.now(), date, type, party, amount, note });
+      saveState();
+      e.target.reset();
+      document.getElementById("cfDate").value = date;
+      toast("تم تسجيل الحركة المالية");
+    }
+
+    function deleteCashflow(id) {
+      const idx = state.cashflow.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      state.cashflow.splice(idx, 1);
+      saveState();
+      toast("تم حذف الحركة");
+    }
+
+    function addOrUpdateProduct(e) {
+      e.preventDefault();
+      const barcode = document.getElementById("newBarcode").value.trim();
+      const name = document.getElementById("newName").value.trim();
+      const openingStock = Number(document.getElementById("newOpening").value || 0);
+      const reorderLevel = Number(document.getElementById("newReorder").value || 0);
+      const defaultPrice = Number(document.getElementById("newPrice").value || 0);
+      const existing = findProduct(barcode);
+      if (existing) {
+        existing.name = name;
+        existing.openingStock = openingStock;
+        existing.reorderLevel = reorderLevel;
+        existing.defaultPrice = defaultPrice;
+        toast("تم تحديث المنتج");
+      } else {
+        state.products.push({ barcode, name, openingStock, reorderLevel, defaultPrice });
+        toast("تمت إضافة المنتج");
+      }
+      saveState();
+      e.target.reset();
+    }
+
+    function exportJSON() {
+      state.lastBackup = new Date().toISOString().slice(0, 16).replace("T", " ");
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "trovan_pos_backup_" + new Date().toISOString().slice(0,10) + ".json";
+      a.click();
+      renderAll();
+      toast("تم حفظ النسخة الاحتياطية JSON");
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (data.products && Array.isArray(data.invoices) && Array.isArray(data.purchases)) {
+            if (!confirm("استبدال كل البيانات الحالية بالملف؟")) return;
+            state = clean({ cashflow: [], ...data });
+            saveState();
+            toast("تمت استعادة البيانات");
+          } else toast("ملف غير صالح");
+        } catch { toast("خطأ في قراءة الملف"); }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportCSV() {
+      const rows = [["رقم الفاتورة", "التاريخ", "العميل", "النوع", "الباركود", "المنتج", "الكمية", "سعر الوحدة", "الإجمالي"]];
+      state.invoices.forEach(inv => {
+        (inv.items || []).forEach(it => {
+          rows.push([inv.invNo, inv.date, inv.customer, inv.type, it.barcode, it.name, it.qty, it.price, it.total]);
+        });
+      });
+      const csv = "\uFEFF" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "trovan_sales_" + new Date().toISOString().slice(0,10) + ".csv";
+      a.click();
+      toast("تم تصدير CSV");
+    }
+
+    function resetAll() {
+      if (!confirm("تأكيد مسح جميع الفواتير والمشتريات والحركات المالية؟")) return;
+      state = { products: JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)), invoices: [], purchases: [], cashflow: [], lastBackup: null };
+      saveState();
+      toast("تمت إعادة الضبط");
+    }
+
+    function renderSelects() {
+      const opts = state.products.map(p => `<option value="${p.barcode}">${p.name} (${p.barcode})</option>`).join("");
+      ["posProduct", "purProduct"].forEach(id => {
+        const el = document.getElementById(id);
+        const cur = el.value;
+        el.innerHTML = opts;
+        if (cur && findProduct(cur)) el.value = cur;
+      });
+    }
+
+    function renderAll() {
+      renderSelects();
+      const inv = computeInventory();
+
+      const salesTotal = state.invoices.reduce((a, b) => a + Number(b.total || 0), 0);
+      const cashSales = state.invoices.filter(x => x.type === "كاش").reduce((a, b) => a + Number(b.total || 0), 0);
+      const creditSales = state.invoices.filter(x => x.type === "آجل").reduce((a, b) => a + Number(b.total || 0), 0);
+      const cogsTotal = state.invoices.reduce((a, b) => a + Number(b.cogs || 0), 0);
+
+      const purTotal = state.purchases.reduce((a, b) => a + Number(b.total || 0), 0);
+      const purCredit = state.purchases.filter(x => x.type === "آجل").reduce((a, b) => a + Number(b.total || 0), 0);
+
+      const expenses = state.cashflow.filter(x => x.type === "مصروف تشغيلي").reduce((a, b) => a + Number(b.amount || 0), 0);
+      const collected = state.cashflow.filter(x => x.type === "تحصيل من عميل").reduce((a, b) => a + Number(b.amount || 0), 0);
+      const paidSuppliers = state.cashflow.filter(x => x.type === "سداد لمورد").reduce((a, b) => a + Number(b.amount || 0), 0);
+
+      const receivables = creditSales - collected;
+      const payables = purCredit - paidSuppliers;
+      const stockVal = inv.reduce((a, p) => a + p.stockVal, 0);
+      const netProfit = salesTotal - cogsTotal - expenses;
+
+      document.getElementById("kpiSales").textContent = fmt(salesTotal);
+      document.getElementById("kpiReceivables").textContent = fmt(receivables);
+      document.getElementById("kpiPayables").textContent = fmt(payables);
+      document.getElementById("kpiStockVal").textContent = fmt(stockVal);
+      document.getElementById("kpiNetProfit").textContent = fmt(netProfit);
+      document.getElementById("backupStatus").textContent = state.lastBackup ? ("آخر نسخة: " + state.lastBackup) : "نسخة احتياطية: لم تُحفظ بعد";
+
+      const q = (document.getElementById("salesSearch").value || "").trim().toLowerCase();
+      const filteredInv = state.invoices.filter(x => !q || JSON.stringify(x).toLowerCase().includes(q));
+      document.getElementById("invoicesBody").innerHTML = filteredInv.length ? filteredInv.map(x => `
+        <tr>
+          <td><strong>${x.invNo}</strong></td><td>${x.date}</td><td class="name">${x.customer}</td>
+          <td><span class="badge ${x.type === "كاش" ? "cash" : "credit"}">${x.type}</span></td>
+          <td>${(x.items || []).length}</td><td>${fmt(x.total)}</td><td>${fmt(x.cogs)}</td><td>${fmt(x.profit)}</td>
+          <td class="no-print"><button class="danger" onclick="deleteInvoice(${x.id})">حذف</button></td>
+        </tr>`).join("") : `<tr><td colspan="9">لا توجد فواتير مطابقة</td></tr>`;
+
+      document.getElementById("purchasesBody").innerHTML = state.purchases.length ? state.purchases.map((p, i) => `
+        <tr>
+          <td>${i + 1}</td><td>${p.date}</td><td class="name">${p.supplier}</td>
+          <td><span class="badge ${p.type === "كاش" ? "cash" : "credit"}">${p.type || "كاش"}</span></td>
+          <td>${p.barcode}</td><td class="name">${p.name}</td><td>${p.qty}</td>
+          <td>${fmt(p.cost)}</td><td>${fmt(p.total)}</td>
+          <td class="no-print"><button class="danger" onclick="deletePurchase(${p.id})">حذف</button></td>
+        </tr>`).join("") : `<tr><td colspan="10">لا توجد مشتريات مسجلة</td></tr>`;
+
+      document.getElementById("cashflowBody").innerHTML = state.cashflow.length ? state.cashflow.map((c, i) => `
+        <tr>
+          <td>${i + 1}</td><td>${c.date}</td><td>${c.type}</td><td class="name">${c.party}</td>
+          <td>${fmt(c.amount)}</td><td class="name">${c.note || "-"}</td>
+          <td class="no-print"><button class="danger" onclick="deleteCashflow(${c.id})">حذف</button></td>
+        </tr>`).join("") : `<tr><td colspan="7">لا توجد حركات مسجلة</td></tr>`;
+
+      const onlyLow = document.getElementById("onlyLowStock").checked;
+      const invRows = inv.filter(p => !onlyLow || p.isLow);
+      document.getElementById("inventoryBody").innerHTML = invRows.map(p => `
+        <tr>
+          <td>${p.barcode}</td><td class="name">${p.name}</td><td>${p.opening}</td>
+          <td>${p.qtyIn}</td><td>${p.qtyOut}</td><td><strong>${p.currentStock}</strong></td>
+          <td>${p.reorder}</td><td>${fmt(p.avgCost)}</td>
+          <td>${fmt(p.defaultPrice)}</td><td>${fmt(p.stockVal)}</td>
+          <td><span class="badge ${p.isLow ? "low" : "ok"}">${p.isLow ? "حد الطلب" : "متوفر"}</span></td>
+        </tr>`).join("");
+
+      document.getElementById("reportsBody").innerHTML = `
+        <tr><th style="width:50%">البند المحاسبي</th><th>القيمة</th></tr>
+        <tr><td class="name">مبيعات كاش</td><td>${fmt(cashSales)}</td></tr>
+        <tr><td class="name">مبيعات آجل</td><td>${fmt(creditSales)}</td></tr>
+        <tr><td class="name">إجمالي المبيعات</td><td><strong>${fmt(salesTotal)}</strong></td></tr>
+        <tr><td class="name">تكلفة البضاعة المباعة (COGS)</td><td>${fmt(cogsTotal)}</td></tr>
+        <tr><td class="name">المصروفات التشغيلية</td><td>${fmt(expenses)}</td></tr>
+        <tr><td class="name">صافي الربح المحاسبي (المبيعات − التكلفة − المصروفات)</td><td><strong>${fmt(netProfit)}</strong></td></tr>
+        <tr><td class="name">إجمالي المشتريات</td><td>${fmt(purTotal)}</td></tr>
+        <tr><td class="name">المتبقي عند العملاء (ذمم مدينة)</td><td>${fmt(receivables)}</td></tr>
+        <tr><td class="name">المتبقي للموردين (ذمم دائنة)</td><td>${fmt(payables)}</td></tr>
+        <tr><td class="name">قيمة المخزون الحالية (بالتكلفة)</td><td>${fmt(stockVal)}</td></tr>
+      `;
+    }
+
+    const today = new Date().toLocaleDateString("en-CA");
+    ["posDate", "purDate", "cfDate"].forEach(id => document.getElementById(id).value = today);
+    renderCart();
+    renderAll();
+    syncBySelect("pos");
+    syncBySelect("pur");
+  </script>
+  <script>
+    let deferredPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById("installPwaBtn");
+      if (btn) btn.style.display = "inline-block";
+    });
+    async function installPWA() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      const btn = document.getElementById("installPwaBtn");
+      if (btn) btn.style.display = "none";
+    }
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+  <script>
+  (() => {
+    const DRAFT = STORAGE_KEY + "_cart", $ = id => document.getElementById(id);
+    const db = new Promise((ok, no) => { const r = indexedDB.open("trovan_backups", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+    const idb = async (mode, fn) => { const d = await db; return new Promise((ok, no) => { const t = d.transaction("s", mode), q = fn(t.objectStore("s"));
+      t.oncomplete = () => ok(q.result); t.onerror = () => no(t.error); }); };
+    async function listSnaps() {
+      const keys = (await idb("readonly", s => s.getAllKeys())).filter(k => k !== "latest").sort().reverse();
+      for (const k of keys.slice(14)) await idb("readwrite", s => s.delete(k));
+      $("snapList").innerHTML = '<option value="">استرجاع نسخة يوم…</option>' + keys.slice(0,14).map(k => `<option>${k}</option>`).join("");
+    }
+    async function mirror() {
+      const copy = JSON.stringify(state);
+      await idb("readwrite", s => s.put(copy, "latest"));
+      await idb("readwrite", s => s.put(copy, new Date().toLocaleDateString("en-CA")));
+      listSnaps();
+    }
+    saveState = () => {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state = clean(state))); }
+      catch (e) { alert("تعذر الحفظ: مساحة التخزين ممتلئة. احفظ نسخة احتياطية الآن."); }
+      mirror().catch(() => {}); renderAll();
+    };
+    window.restoreSnap = async k => {
+      if (!k || !confirm("استبدال البيانات الحالية بنسخة " + k + " (آخر حالة في ذلك اليوم)؟")) return;
+      state = JSON.parse(await idb("readonly", s => s.get(k))); saveState(); toast("تم الاسترجاع");
+    };
+
+    $("cartTotalText").insertAdjacentHTML("afterend", '<input id="paid" type="number" min="0" placeholder="المدفوع" style="width:110px"><strong id="change"></strong>');
+    const total = () => cart.reduce((a, i) => a + i.qty * i.price, 0);
+    const change = () => { const p = Number($("paid").value); $("change").textContent = p ? (p >= total() ? "الباقي للعميل: " : "ناقص: ") + fmt(Math.abs(p - total())) : ""; };
+    $("paid").oninput = change;
+    const draw = renderCart;
+    renderCart = () => {
+      draw();
+      cart.forEach((it, i) => { const c = $("cartBody").rows[i].cells[2];
+        c.innerHTML = `<button class="qty" onclick="bump(${i},1)">+</button>${it.qty}<button class="qty gray" onclick="bump(${i},-1)">−</button>`; });
+      change(); try { localStorage.setItem(DRAFT, JSON.stringify(cart)); } catch (e) {}
+    };
+    const stockOk = (bc, extra) => {
+      const p = computeInventory().find(x => x.barcode === bc), inCart = cart.filter(i => i.barcode === bc).reduce((a, i) => a + i.qty, 0);
+      return !p || inCart + extra <= p.currentStock || confirm("الكمية أكبر من رصيد المخزن (" + p.currentStock + "). متابعة؟");
+    };
+    window.bump = (i, d) => { if (d > 0 && !stockOk(cart[i].barcode, d)) return; cart[i].qty += d; if (cart[i].qty <= 0) cart.splice(i, 1); renderCart(); };
+    const add = addToCart;
+    addToCart = () => {
+      if (!stockOk($("posProduct").value, Number($("posQty").value))) return;
+      if (!(Number($("posPrice").value) > 0) && !confirm("سعر البيع صفر. إضافة الصنف؟")) return;
+      add(); $("posQty").value = 1; $("posBarcode").value = ""; $("posBarcode").focus();
+    };
+    handleBarcodeEnter = e => {
+      if (e.key !== "Enter") return; e.preventDefault();
+      const bc = $("posBarcode").value.trim(); if (!bc) return;
+      if (!findProduct(bc)) { $("posBarcode").select(); return toast("باركود غير مسجل: " + bc); }
+      addToCart();
+    };
+    const checkout = checkoutSale;
+    checkoutSale = () => {
+      if (!$("posDate").value) return toast("اختر تاريخ الفاتورة");
+      if ($("posType").value === "آجل" && !$("posCustomer").value.trim()) { $("posCustomer").focus(); return toast("اكتب اسم العميل للبيع الآجل"); }
+      checkout(); $("paid").value = ""; change(); $("posBarcode").focus();
+    };
+    const guard = (fn, msg) => (...a) => confirm(msg) && fn(...a);
+    deleteInvoice = guard(deleteInvoice, "حذف الفاتورة نهائياً؟");
+    deletePurchase = guard(deletePurchase, "حذف فاتورة الشراء؟");
+    deleteCashflow = guard(deleteCashflow, "حذف الحركة المالية؟");
+    clearCart = guard(clearCart, "تفريغ السلة؟");
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "F2") { e.preventDefault(); switchTab("pos"); $("posBarcode").focus(); }
+      if (e.key === "F9") { e.preventDefault(); if ($("panel-pos").classList.contains("active")) checkoutSale(); }
+    });
+    window.addEventListener("storage", e => { if (e.key === STORAGE_KEY && e.newValue) { state = clean(JSON.parse(e.newValue)); renderAll(); } });
+    $("posBarcode").placeholder = "امسح الباركود (F2) — F9 لاعتماد الفاتورة";
+
+    try { cart = clean(JSON.parse(localStorage.getItem(DRAFT)) || []); } catch (e) {}
+    renderCart(); $("posBarcode").focus();
+    navigator.storage?.persist?.();
+    (async () => {
+      if (!localStorage.getItem(STORAGE_KEY) || localStorage.getItem(STORAGE_KEY + "_corrupt")) {
+        const last = await idb("readonly", s => s.get("latest"));
+        if (last) { state = JSON.parse(last); localStorage.removeItem(STORAGE_KEY + "_corrupt"); saveState(); toast("تم استرجاع البيانات من النسخة التلقائية"); }
+      } else await mirror();
+      listSnaps();
+    })().catch(() => {});
+  })();
+  </script>
+  <div id="receipt"></div>
+  <style>
+    #receipt { display:none; }
+    @media print {
+      body.rcpt { padding:0; }
+      body.rcpt > *:not(#receipt) { display:none !important; }
+      body.rcpt #receipt { display:block; width:72mm; margin:0 auto; font-size:12px; color:#000; text-align:center; }
+      #receipt table { font-size:12px; } #receipt td, #receipt th { padding:3px; background:none; color:#000; border-bottom:1px dashed #000; }
+    }
+  </style>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const inventory = computeInventory;
+    computeInventory = () => inventory().map(r => {
+      const cost = Number(findProduct(r.barcode)?.openingCost || 0);
+      if (!(cost > 0) || r.opening + r.qtyIn <= 0) return r;
+      const avgCost = (r.opening * cost + r.avgCost * r.qtyIn) / (r.opening + r.qtyIn);
+      return { ...r, avgCost, stockVal: r.currentStock * avgCost };
+    });
+    const saveProduct = addOrUpdateProduct;
+    addOrUpdateProduct = e => {
+      const bc = $("newBarcode").value.trim(), cost = $("newOpenCost").value;
+      saveProduct(e);
+      if (cost !== "") { findProduct(bc).openingCost = Number(cost); saveState(); }
+    };
+    $("newBarcode").addEventListener("change", () => {
+      const p = findProduct($("newBarcode").value);
+      const map = { newName:"name", newOpening:"openingStock", newOpenCost:"openingCost", newReorder:"reorderLevel", newPrice:"defaultPrice" };
+      if (p) for (const id in map) $(id).value = p[map[id]] ?? "";
+    });
+
+    window.printReceipt = (id, paid) => {
+      const v = state.invoices.find(x => x.id === id); if (!v) return;
+      $("receipt").innerHTML = `<h2>Trovan</h2><p>${v.invNo} | ${v.date}<br><b>التاجر: ${v.customer}</b> (${v.type})</p>
+        <table><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>
+        ${v.items.map(i => `<tr><td>${i.name}</td><td>${i.qty}</td><td>${fmt(i.price)}</td><td>${fmt(i.total)}</td></tr>`).join("")}</table>
+        <h3>الإجمالي: ${fmt(v.total)}</h3>${paid ? `<p>المدفوع: ${fmt(paid)}<br>الباقي: ${fmt(paid - v.total)}</p>` : ""}<p>شكراً لتعاملكم معنا</p>`;
+      document.body.classList.add("rcpt"); window.print();
+    };
+    window.addEventListener("afterprint", () => document.body.classList.remove("rcpt"));
+
+    const render = renderAll;
+    renderAll = () => {
+      render();
+      document.querySelectorAll("#invoicesBody button.danger").forEach(b => {
+        const id = Number(b.getAttribute("onclick").match(/\d+/)[0]);
+        b.insertAdjacentHTML("beforebegin", `<button class="teal" onclick="printReceipt(${id})">إيصال</button> `);
+      });
+    };
+    $("cartTotalText").parentElement.insertAdjacentHTML("beforeend", '<label><input type="checkbox" id="autoPrint" style="min-height:0"> طباعة إيصال</label>');
+    try { $("autoPrint").checked = localStorage.getItem("trovan_autoprint") === "1"; } catch (e) {}
+    $("autoPrint").onchange = e => { try { localStorage.setItem("trovan_autoprint", e.target.checked ? "1" : "0"); } catch (_) {} };
+    const checkout = checkoutSale;
+    checkoutSale = () => {
+      const n = state.invoices.length, paid = Number($("paid").value), total = cart.reduce((a, i) => a + i.qty * i.price, 0);
+      checkout();
+      if (state.invoices.length > n && $("autoPrint").checked) printReceipt(state.invoices[0].id, paid >= total ? paid : 0);
+    };
+    renderAll();
+  })();
+  </script>
+  <style id="paperCss"></style>
+  <script>
+  (() => {
+    const KEY = "trovan_paper", css = document.getElementById("paperCss");
+    // [الاسم, @page, العرض, حجم الخط]
+    const P = {
+      "58": ["حراري 58mm", "margin:0", "48mm", 10],
+      "80": ["حراري 80mm", "margin:0", "72mm", 12],
+      "A6": ["ربع A4 (ورق A6)", "size:A6; margin:6mm", "100%", 11],
+      "A5": ["نصف A4 (ورق A5)", "size:A5; margin:10mm", "100%", 13],
+      "Q": ["ربع على ورقة A4 (للقص)", "size:A4; margin:8mm", "90mm", 11],
+      "H": ["نصف على ورقة A4 (للقص)", "size:A4 landscape; margin:8mm", "133mm", 13],
+      "A4": ["ورق A4", "size:A4; margin:15mm", "100%", 15]
+    };
+    document.getElementById("autoPrint").parentElement.insertAdjacentHTML("afterend",
+      '<label>مقاس الورق: <select id="paper">' + Object.entries(P).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join("") + "</select></label>");
+    const sel = document.getElementById("paper");
+    try { sel.value = P[localStorage.getItem(KEY)] ? localStorage.getItem(KEY) : "80"; } catch (e) { sel.value = "80"; }
+    sel.onchange = () => { try { localStorage.setItem(KEY, sel.value); } catch (e) {} };
+    const print = printReceipt;
+    printReceipt = (id, paid) => {
+      const [, page, width, font] = P[sel.value];
+      css.textContent = `@media print { @page { ${page} }
+        body.rcpt #receipt { margin:${sel.value === "Q" || sel.value === "H" ? "0 auto 0 0" : "0 auto"}; width:${width}; font-size:${font}px; overflow-wrap:anywhere; }
+        body.rcpt #receipt table { width:100%; font-size:${font}px; }
+        body.rcpt #receipt td, body.rcpt #receipt th { padding:${font > 12 ? 7 : 2}px 1px; } }`;
+      print(id, paid);
+    };
+    window.addEventListener("afterprint", () => css.textContent = "");
+  })();
+  </script>
+  <datalist id="merchants"></datalist>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id), name = $("posCustomer");
+    name.setAttribute("list", "merchants"); name.placeholder = "اسم التاجر (إجباري في الآجل)";
+    (name.closest("label") || name).insertAdjacentHTML("afterend",
+      '<label>تليفون التاجر<input id="mPhone" type="tel" autocomplete="off"></label><label>عنوان التاجر<input id="mAddress" autocomplete="off"></label>');
+    const list = () => $("merchants").replaceChildren(...(state.merchants || []).map(m => new Option(m.name, m.name)));
+    name.addEventListener("input", () => {
+      const m = (state.merchants || []).find(x => x.name === name.value.trim());
+      $("mPhone").value = m?.phone || ""; $("mAddress").value = m?.address || "";
+    });
+    let pending = null;
+    const save = saveState;
+    saveState = () => {
+      if (pending && state.invoices.length > pending.count) {
+        const { name: n, phone, address } = pending;
+        Object.assign(state.invoices[0], { phone, address });
+        if (n) state.merchants = [{ name: n, phone, address }, ...(state.merchants || []).filter(x => x.name !== n)];
+        pending = null;
+        ["posCustomer", "mPhone", "mAddress"].forEach(id => $(id).value = "");
+      }
+      save(); list();
+    };
+    const checkout = checkoutSale;
+    checkoutSale = () => {
+      pending = { count: state.invoices.length, name: name.value.trim(), phone: $("mPhone").value.trim(), address: $("mAddress").value.trim() };
+      checkout(); pending = null;
+    };
+    list();
+  })();
+  </script>
+</body>
+</html>

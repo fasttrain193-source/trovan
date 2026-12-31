@@ -1,0 +1,28 @@
+{
+  "name": "Trovan POS - إدارة المبيعات والمخزون",
+  "short_name": "Trovan POS",
+  "description": "نظام محلي مجاني لإدارة المبيعات والمشتريات والمخزون بالباركود يعمل أوفلاين.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "orientation": "any",
+  "background_color": "#f1f5f9",
+  "theme_color": "#16324f",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "id": "./index.html"
+}
