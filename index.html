@@ -1036,5 +1036,139 @@
     list();
   })();
   </script>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id), CATS = ["عبوات", "مواد خام"];
+    const key = p => p.name + " (" + p.unit + ")";
+    const materials = () => { const m = {}; state.purchases.filter(p => p.cat).forEach(p => { const x = m[key(p)] ||= { qty: 0, total: 0 }; x.qty += p.qty; x.total += p.total; }); return m; };
+    const unitCost = (m, k) => m[k] ? m[k].total / m[k].qty : 0;
+    const recipeCost = (p, m) => (p.recipe || []).reduce((a, l) => a + l.qty * unitCost(m, l.key), 0) + (p.extras || []).reduce((a, x) => a + x.cost, 0);
+    const inventory = computeInventory;
+    computeInventory = () => { const m = materials(); return inventory().map(r => {
+      const p = findProduct(r.barcode);
+      if (!p.recipe?.length && !p.extras?.length) return r;
+      const avgCost = recipeCost(p, m); return { ...r, avgCost, stockVal: r.currentStock * avgCost };
+    }); };
+
+    $("panel-purchases").insertAdjacentHTML("afterbegin", `<div class="card no-print"><h2>شراء عبوات ومواد خام</h2>
+      <form class="form-grid" id="matForm">
+        <label>التاريخ<input type="date" id="mDate" required></label>
+        <label>القسم<select id="mCat"><option>عبوات</option><option>مواد خام</option></select></label>
+        <label>اسم الصنف<input id="mName" list="matNames" required></label>
+        <label>الوحدة<select id="mUnit"><option>قطعة</option><option>كيلو</option><option>جرام</option><option>لتر</option><option>مللي</option></select></label>
+        <label>الكمية<input type="number" id="mQty" min="0.001" step="any" required></label>
+        <label>إجمالي السعر<input type="number" id="mTotal" min="0" step="0.01" required></label>
+        <label>الدفع<select id="mType"><option>كاش</option><option>آجل</option></select></label>
+        <label>المورد<input id="mSupplier"></label>
+        <button>إضافة</button></form><datalist id="matNames"></datalist></div>
+      <div class="card"><h2>تقرير العبوات والمواد الخام</h2>
+        <div class="no-print">من <input type="date" id="rFrom"> إلى <input type="date" id="rTo"></div><div id="matReport"></div></div>`);
+    $("mDate").value = new Date().toLocaleDateString("en-CA");
+
+    const rows = cat => state.purchases.filter(p => p.cat === cat && (!$("rFrom").value || p.date >= $("rFrom").value) && (!$("rTo").value || p.date <= $("rTo").value));
+    const table = cat => { const r = rows(cat); return `<h3>${cat}: ${fmt(r.reduce((a, p) => a + p.total, 0))}</h3><div class="table-wrap"><table><tr><th>التاريخ</th><th>الصنف</th><th>الكمية</th><th>الإجمالي</th><th>المورد</th></tr>${r.map(p => `<tr><td>${p.date}</td><td>${p.name}</td><td>${p.qty} ${p.unit}</td><td>${fmt(p.total)}</td><td>${p.supplier}</td></tr>`).join("")}</table></div>`; };
+    window.printCat = i => { $("receipt").style.width = "100%"; $("receipt").innerHTML = `<h2>تقرير ${CATS[i]}</h2><p>${$("rFrom").value} — ${$("rTo").value}</p>` + table(CATS[i]); document.body.classList.add("rcpt"); window.print(); };
+    window.addEventListener("afterprint", () => $("receipt").style.width = "");
+
+    $("matForm").onsubmit = e => {
+      e.preventDefault();
+      const qty = Number($("mQty").value), total = Number($("mTotal").value);
+      state.purchases.unshift({ id: Date.now(), date: $("mDate").value, cat: $("mCat").value, name: $("mName").value.trim(), unit: $("mUnit").value, barcode: "", qty, cost: total / qty, total, type: $("mType").value, supplier: $("mSupplier").value.trim() || "مورد عام" });
+      ["mName", "mQty", "mTotal"].forEach(id => $(id).value = ""); saveState(); toast("تم التسجيل");
+    };
+
+    document.querySelector(".tab[data-tab=reports]").insertAdjacentHTML("afterend", '<button class="tab" data-tab="costs" onclick="switchTab(\'costs\')">التكاليف 🔒</button>');
+    $("panel-reports").insertAdjacentHTML("afterend", `<section id="panel-costs" class="panel">
+      <div class="card" id="lock"><h2>الرقم السري</h2><input type="password" id="pin" inputmode="numeric"> <button id="unlock">دخول</button></div>
+      <div id="costBox" hidden><div class="card"><h2>تكلفة الوحدة من المنتج</h2>
+        <div class="form-grid"><label>المنتج<select id="cProduct"></select></label></div>
+        <div class="form-grid"><label>عبوة / مادة<select id="cMat"></select></label><label>الكمية للقطعة الواحدة<input type="number" id="cQty" step="any" min="0"></label><button id="cAdd">إضافة مادة</button></div>
+        <div class="form-grid"><label>إضافة تصنيع<input id="xName" placeholder="عمالة، طباعة، نقل…"></label><label>تكلفتها للقطعة<input type="number" id="xCost" step="any" min="0"></label><button id="xAdd">إضافة</button></div>
+        <div id="cLines"></div></div>
+        <div class="card"><h2>تكلفة كل المنتجات</h2><div class="table-wrap" id="cAll"></div></div></div></section>`);
+
+    const product = () => findProduct($("cProduct").value);
+    const options = (id, list) => { const s = $(id), v = s.value; s.replaceChildren(...list.map(([t, val]) => new Option(t, val))); if (list.some(x => x[1] === v)) s.value = v; };
+    function draw() {
+      const m = materials();
+      $("matReport").innerHTML = CATS.map((c, i) => table(c) + `<button class="teal no-print" onclick="printCat(${i})">طباعة تقرير ${c}</button>`).join("");
+      $("matNames").replaceChildren(...[...new Set(state.purchases.filter(p => p.cat).map(p => p.name))].map(n => new Option(n)));
+      options("cProduct", state.products.map(p => [p.name, p.barcode]));
+      options("cMat", Object.keys(m).map(k => [k + " — " + fmt(unitCost(m, k)), k]));
+      const p = product(); if (!p) return;
+      const line = (t, v, list, i) => `<p>${t}: <b>${fmt(v)}</b> <button class="qty danger" data-list="${list}" data-i="${i}">×</button></p>`;
+      $("cLines").innerHTML = (p.recipe || []).map((l, i) => line((m[l.key] ? "" : "⚠ بدون سعر — ") + l.key + " × " + l.qty, l.qty * unitCost(m, l.key), "recipe", i)).join("")
+        + (p.extras || []).map((x, i) => line(x.name, x.cost, "extras", i)).join("") + `<h3>تكلفة القطعة: ${fmt(recipeCost(p, m))}</h3>`;
+      $("cAll").innerHTML = `<table><tr><th>المنتج</th><th>التكلفة</th><th>سعر البيع</th><th>الربح</th></tr>${state.products.filter(p => p.recipe?.length || p.extras?.length).map(p => { const c = recipeCost(p, m); return `<tr><td>${p.name}</td><td>${fmt(c)}</td><td>${fmt(p.defaultPrice || 0)}</td><td>${fmt((p.defaultPrice || 0) - c)}</td></tr>`; }).join("")}</table>`;
+    }
+    $("cProduct").onchange = $("rFrom").onchange = $("rTo").onchange = () => draw();
+    const addLine = (list, item) => { const p = product(); if (!p) return; (p[list] ||= []).push(item); saveState(); };
+    $("cAdd").onclick = () => { const k = $("cMat").value, q = Number($("cQty").value); if (!k || !(q > 0)) return toast("اختر المادة واكتب الكمية"); $("cQty").value = ""; addLine("recipe", { key: k, qty: q }); };
+    $("xAdd").onclick = () => { const n = $("xName").value.trim(), c = Number($("xCost").value); if (!n || !(c > 0)) return toast("اكتب الإضافة وتكلفتها"); $("xName").value = $("xCost").value = ""; addLine("extras", { name: n, cost: c }); };
+    $("cLines").onclick = e => { const d = e.target.dataset; if (d.list && confirm("حذف البند؟")) { product()[d.list].splice(Number(d.i), 1); saveState(); } };
+
+    const lockIt = () => { $("lock").hidden = false; $("costBox").hidden = true; $("pin").value = ""; $("pin").placeholder = state.pin ? "" : "اختر رقم سري جديد"; };
+    $("unlock").onclick = () => { const v = $("pin").value.trim(); if (v.length < 4) return toast("4 أرقام على الأقل");
+      if (!state.pin) { state.pin = v; saveState(); } if (v !== state.pin) return toast("الرقم غير صحيح");
+      $("lock").hidden = true; $("costBox").hidden = false; };
+    const go = switchTab; switchTab = n => { go(n); lockIt(); };
+    const render = renderAll; renderAll = () => { render(); draw(); };
+    lockIt(); renderAll();
+  })();
+  </script>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id), made = () => state.production || [];
+    const r3 = n => Math.round(n * 1000) / 1000;
+    const stock = () => { const m = {};
+      state.purchases.filter(p => p.cat).forEach(p => { const k = p.name + " (" + p.unit + ")"; const x = m[k] ||= { cat: p.cat, in: 0, out: 0 }; x.in += p.qty; });
+      made().forEach(o => o.used.forEach(u => { (m[u.key] ||= { cat: "", in: 0, out: 0 }).out += u.qty; }));
+      return m; };
+    const inventory = computeInventory;
+    computeInventory = () => inventory().map(r => {
+      const q = made().filter(o => o.barcode === r.barcode).reduce((a, o) => a + o.qty, 0);
+      return q ? { ...r, qtyIn: r.qtyIn + q, currentStock: r.currentStock + q, stockVal: (r.currentStock + q) * r.avgCost } : r;
+    });
+
+    document.querySelector(".tab[data-tab=inventory]").insertAdjacentHTML("beforebegin", '<button class="tab" data-tab="make" onclick="switchTab(\'make\')">التصنيع</button>');
+    $("panel-inventory").insertAdjacentHTML("beforebegin", `<section id="panel-make" class="panel">
+      <div class="card no-print"><h2>أمر تصنيع</h2><div class="form-grid">
+        <label>التاريخ<input type="date" id="pDate"></label><label>المنتج<select id="pProduct"></select></label>
+        <label>الكمية المصنعة<input type="number" id="pQty" min="1" step="1"></label><button id="pGo">اعتماد التصنيع</button></div>
+        <div id="pNeed"></div></div>
+      <div class="card"><h2>مخزن العبوات والمواد الخام</h2><div class="table-wrap" id="matStock"></div></div>
+      <div class="card"><h2>سجل التصنيع</h2><div class="table-wrap" id="pLog"></div></div></section>`);
+    $("pDate").value = new Date().toLocaleDateString("en-CA");
+
+    const need = () => { const p = findProduct($("pProduct").value), q = Number($("pQty").value) || 0, t = {};
+      (p?.recipe || []).forEach(l => t[l.key] = (t[l.key] || 0) + l.qty * q);
+      return { p, q, list: Object.entries(t).map(([key, qty]) => ({ key, qty: r3(qty) })) }; };
+    function preview() {
+      const { p, list } = need(), s = stock();
+      $("pNeed").innerHTML = !p?.recipe?.length ? "<p>حدد مواد هذا المنتج أولاً من تبويب التكاليف.</p>"
+        : list.map(u => { const have = r3((s[u.key]?.in || 0) - (s[u.key]?.out || 0)); return `<p>${u.key}: المطلوب <b>${u.qty}</b> — المتاح ${have}${u.qty > have ? " ⚠ غير كافي" : ""}</p>`; }).join("");
+    }
+    function draw() {
+      const sel = $("pProduct"), v = sel.value;
+      sel.replaceChildren(...state.products.map(p => new Option(p.name, p.barcode))); if (findProduct(v)) sel.value = v;
+      $("matStock").innerHTML = `<table><tr><th>الصنف</th><th>القسم</th><th>الوارد</th><th>المستخدم</th><th>المتبقي</th></tr>${Object.entries(stock()).map(([k, x]) => `<tr><td>${k}</td><td>${x.cat}</td><td>${r3(x.in)}</td><td>${r3(x.out)}</td><td><b>${r3(x.in - x.out)}</b></td></tr>`).join("")}</table>`;
+      $("pLog").innerHTML = `<table><tr><th>التاريخ</th><th>المنتج</th><th>الكمية</th><th class="no-print">إلغاء</th></tr>${made().map(o => `<tr><td>${o.date}</td><td>${o.name}</td><td>${o.qty}</td><td class="no-print"><button class="danger" data-id="${o.id}">إلغاء</button></td></tr>`).join("")}</table>`;
+      preview();
+    }
+    $("pProduct").onchange = preview; $("pQty").oninput = preview;
+    $("pGo").onclick = () => {
+      const { p, q, list } = need(), s = stock();
+      if (!p?.recipe?.length || !(q > 0)) return toast("اختر منتج له مواد واكتب الكمية");
+      const short = list.some(u => u.qty > r3((s[u.key]?.in || 0) - (s[u.key]?.out || 0)));
+      if (!confirm((short ? "تنبيه: بعض المواد غير كافية.\n" : "") + "تصنيع " + q + " من " + p.name + "؟")) return;
+      (state.production ||= []).unshift({ id: Date.now(), date: $("pDate").value, barcode: p.barcode, name: p.name, qty: q, used: list });
+      $("pQty").value = ""; saveState(); toast("تم التصنيع وتحديث المخزن");
+    };
+    $("pLog").onclick = e => { const id = Number(e.target.dataset.id);
+      if (id && confirm("إلغاء أمر التصنيع؟ المواد هترجع والمنتج هيقل.")) { state.production = made().filter(o => o.id !== id); saveState(); } };
+    const render = renderAll; renderAll = () => { render(); draw(); };
+    renderAll();
+  })();
+  </script>
 </body>
 </html>
