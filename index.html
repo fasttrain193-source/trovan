@@ -1231,5 +1231,80 @@
     if (recalc(false)) saveState();
   })();
   </script>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const save = saveState;
+    saveState = () => {
+      const cost = Object.fromEntries(computeInventory().map(r => [r.barcode, r.avgCost]));
+      (state.samples || []).forEach(g => { if (!(g.costUnit > 0)) g.costUnit = cost[g.barcode] || 0; });
+      save();
+    };
+    const materialsValue = () => { const m = {};
+      state.purchases.filter(p => p.cat).forEach(p => { const x = m[p.name + " (" + p.unit + ")"] ||= { qty: 0, total: 0, out: 0 }; x.qty += p.qty; x.total += p.total; });
+      (state.production || []).forEach(o => o.used.forEach(u => { if (m[u.key]) m[u.key].out += u.qty; }));
+      return Object.values(m).reduce((a, x) => a + Math.max(0, x.qty - x.out) * x.total / x.qty, 0); };
+    const render = renderAll;
+    renderAll = () => {
+      render();
+      const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
+      const gifts = sum(state.samples || [], g => g.qty * (g.costUnit || 0));
+      const net = sum(state.invoices, v => v.total - (v.cogs || 0)) - sum(state.cashflow.filter(x => x.type === "مصروف تشغيلي"), x => x.amount) - gifts;
+      const goods = sum(computeInventory(), p => p.stockVal), mats = materialsValue();
+      $("kpiNetProfit").textContent = fmt(net); $("kpiStockVal").textContent = fmt(goods + mats);
+      const rows = [...$("reportsBody").querySelectorAll("tr")], row = t => rows.find(r => r.cells[0].textContent.includes(t));
+      const n = row("صافي الربح"), s = row("قيمة المخزون");
+      n.cells[0].textContent = "صافي الربح (المبيعات − التكلفة − المصروفات − العينات)"; n.cells[1].textContent = fmt(net);
+      n.insertAdjacentHTML("beforebegin", `<tr><td class="name">تكلفة العينات الهدية</td><td>${fmt(gifts)}</td></tr>`);
+      s.cells[1].textContent = fmt(goods + mats);
+      s.insertAdjacentHTML("beforebegin", `<tr><td class="name">مخزون منتجات جاهزة</td><td>${fmt(goods)}</td></tr><tr><td class="name">مخزون عبوات ومواد خام</td><td>${fmt(mats)}</td></tr>`);
+    };
+    $("cQty").insertAdjacentHTML("afterend", '<select id="cUnit"><option value="1">بوحدة الشراء</option><option value="0.001">جرام / مللي (لمادة مشتراة بالكيلو أو اللتر)</option></select>');
+    const addMat = $("cAdd").onclick;
+    $("cAdd").onclick = e => {
+      const f = Number($("cUnit").value);
+      if (f !== 1) {
+        if (!/\((كيلو|لتر)\)$/.test($("cMat").value)) return toast("التحويل للمواد المشتراة بالكيلو أو اللتر فقط");
+        $("cQty").value = Number($("cQty").value) * f;
+      }
+      addMat(e); $("cUnit").value = "1";
+    };
+    saveState();
+  })();
+  </script>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const mats = () => { const m = {};
+      state.purchases.filter(p => p.cat).forEach(p => { const k = p.name + " (" + p.unit + ")"; m[k] = (m[k] || 0) + p.qty; });
+      (state.production || []).forEach(o => o.used.forEach(u => { if (u.key in m) m[u.key] -= u.qty; }));
+      return m; };
+    const round = n => Math.round(n * 1000) / 1000;
+    document.querySelector(".tabs").insertAdjacentHTML("beforebegin", '<div id="lowBar" class="no-print" hidden style="background:#fff4d6;color:#5c3b00;border:2px solid #e8a317;border-radius:8px;padding:10px;margin:8px;font-weight:700"></div>');
+    $("matStock").insertAdjacentHTML("afterend", '<div class="form-grid no-print"><label>خامة / عبوة<select id="minKey"></select></label><label>حد الطلب<input type="number" id="minQty" min="0" step="any"></label><button id="minSave">حفظ حد الطلب</button></div>');
+    let seen = null;
+    function check() {
+      const m = mats(), sel = $("minKey"), v = sel.value;
+      sel.replaceChildren(...Object.keys(m).map(k => new Option(k, k))); if (v in m) sel.value = v;
+      $("minQty").value = state.matMin?.[sel.value] ?? "";
+      const low = [
+        ...computeInventory().filter(p => p.reorder > 0 && p.currentStock <= p.reorder).map(p => [p.name, round(p.currentStock)]),
+        ...Object.entries(m).filter(([k, q]) => state.matMin?.[k] > 0 && round(q) <= state.matMin[k]).map(([k, q]) => [k, round(q)])
+      ];
+      $("lowBar").hidden = !low.length;
+      const open = $("lowBar").querySelector("details")?.open, sum = document.createElement("summary"), box = document.createElement("details");
+      sum.textContent = "⚠ " + low.length + " صنف وصل لحد الطلب (اضغط للعرض)"; box.open = !!open; box.append(sum);
+      low.forEach(([n, q]) => { const d = document.createElement("div"); d.textContent = n + " — المتبقي " + q; box.append(d); });
+      $("lowBar").replaceChildren(box);
+      const fresh = low.filter(([n]) => seen && !seen.has(n));
+      seen = new Set(low.map(x => x[0]));
+      if (fresh.length) setTimeout(() => alert("⚠ تنبيه: وصل لحد الطلب\n" + fresh.map(([n, q]) => n + " — المتبقي " + q).join("\n")), 400);
+    }
+    const render = renderAll; renderAll = () => { render(); check(); };
+    $("minKey").onchange = () => $("minQty").value = state.matMin?.[$("minKey").value] ?? "";
+    $("minSave").onclick = () => { const k = $("minKey").value; if (!k) return; (state.matMin ||= {})[k] = Number($("minQty").value) || 0; saveState(); toast("تم حفظ حد الطلب"); };
+    renderAll();
+  })();
+  </script>
 </body>
 </html>
